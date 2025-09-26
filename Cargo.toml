@@ -1,0 +1,23 @@
+[package]
+name = "imgui_macroquad_renderer"
+version = "0.1.0"
+edition = "2024"
+description = "An ImGui-rs renderer for Macroquad"
+repository = "https://github.com/trevorcow/imgui_macroquad_renderer"
+readme = "README.md"
+keywords = [
+    "imgui",
+    "macroquad",
+    "rendering",
+    "gamedev"
+]
+categories = [
+    "gui",
+    "game-development",
+    "rendering",
+]
+
+[dependencies]
+macroquad = "0.4.14"
+imgui = "0.12.0"
+glam = "0.30.8"
