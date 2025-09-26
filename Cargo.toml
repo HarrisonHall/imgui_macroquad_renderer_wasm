@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "An ImGui-rs renderer for Macroquad"
 repository = "https://github.com/trevorcow/imgui_macroquad_renderer"
+license = "MIT OR Apache-2.0"
 readme = "README.md"
 keywords = [
     "imgui",
