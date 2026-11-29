@@ -1,6 +1,6 @@
 [package]
 name = "imgui_macroquad_renderer_wasm"
-version = "0.2.1"
+version = "0.2.6"
 edition = "2024"
 description = "An ImGui-rs renderer for Macroquad"
 repository = "https://github.com/harrisonhall/imgui_macroquad_renderer_wasm"
@@ -21,4 +21,3 @@ categories = [
 [dependencies]
 macroquad = "0.4"
 dear-imgui-rs = "0.23"
-# glam = "0.30"

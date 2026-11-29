@@ -188,7 +188,7 @@ dependencies = [
 
 [[package]]
 name = "imgui_macroquad_renderer_wasm"
-version = "0.2.0"
+version = "0.2.6"
 dependencies = [
  "dear-imgui-rs",
  "macroquad",

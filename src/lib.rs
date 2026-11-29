@@ -1,11 +1,35 @@
 use dear_imgui_rs as imgui;
-use dear_imgui_rs::{BackendFlags, DrawCmd, DrawCmdParams, DrawVert, MouseCursor};
+use dear_imgui_rs::{
+    BackendFlags,
+    DrawCmd,
+    DrawCmdParams,
+    DrawVert,
+    MouseCursor,
+    // TextureId
+};
 
 use macroquad::input::MouseButton;
 use macroquad::miniquad::{
-    Bindings, BlendFactor, BlendState, BlendValue, BufferLayout, BufferSource, BufferType,
-    BufferUsage, CursorIcon, Equation, EventHandler, KeyMods, Pipeline, PipelineParams,
-    ShaderSource, TextureId, UniformsSource, VertexAttribute, VertexFormat,
+    Bindings,
+    BlendFactor,
+    BlendState,
+    BlendValue,
+    BufferLayout,
+    BufferSource,
+    BufferType,
+    BufferUsage,
+    CursorIcon,
+    Equation,
+    EventHandler,
+    KeyMods,
+    Pipeline,
+    PipelineParams,
+    ShaderSource,
+    // TextureId,
+    TextureId,
+    UniformsSource,
+    VertexAttribute,
+    VertexFormat,
 };
 use macroquad::prelude::glam;
 use macroquad::{miniquad, window};
@@ -21,7 +45,7 @@ pub struct ImguiMacroquadRenderer {
     input_subscriber_id: usize,
 
     pipeline: Pipeline,
-    // font_texture: TextureId,
+    font_texture: TextureId,
     draw_calls: Vec<Bindings>,
 }
 
@@ -97,6 +121,15 @@ impl ImguiMacroquadRenderer {
         //     ctx.new_texture_from_rgba8(texture.width as u16, texture.height as u16, texture.data)
         // };
 
+        let font_texture: TextureId;
+        if let Ok(r) = imgui.font_atlas().try_claim_legacy_renderer() {
+            r.build();
+            font_texture =
+                TextureId::from_raw_id(miniquad::RawId::OpenGl(r.texture_id().id() as u32));
+        } else {
+            panic!("Unable to get legacy texture id.");
+        }
+
         let (w, h) = miniquad::window::screen_size();
         let io = imgui.io_mut();
 
@@ -111,7 +144,7 @@ impl ImguiMacroquadRenderer {
             input_subscriber_id,
 
             pipeline,
-            // font_texture,
+            font_texture,
             draw_calls: Vec::with_capacity(200),
         }
     }
@@ -142,6 +175,9 @@ impl ImguiMacroquadRenderer {
             io.set_delta_time(now.duration_since(self.last_frame).as_secs_f32());
             self.last_frame = now;
 
+            // if self.imgui.font_atlas().try_claim_legacy_renderer().is_err() {
+            //     return;
+            // }
             let mut ui = self.imgui.frame();
             f(&mut ui);
 
@@ -175,8 +211,14 @@ impl ImguiMacroquadRenderer {
                 miniquad::window::show_mouse(false);
             }
 
+            // TODO
+            // if self.imgui.font_atlas().try_claim_legacy_renderer().is_ok() {
+            //     self.imgui.render_legacy()
+            // } else {
+            //     return;
+            // }
+            // self.imgui.render()
             self.imgui.render_legacy()
-            // self.imgui.render() // TODO
         };
 
         let projection = glam::Mat4::orthographic_rh_gl(0., width, height, 0., -1., 1.);
@@ -206,7 +248,7 @@ impl ImguiMacroquadRenderer {
                     let bindings = Bindings {
                         vertex_buffers: vec![vertex_buffer],
                         index_buffer,
-                        images: vec![],
+                        images: vec![self.font_texture], // TODO
                     };
                     self.draw_calls.push(bindings);
                 }
@@ -234,7 +276,7 @@ impl ImguiMacroquadRenderer {
                 }
                 ctx.buffer_update(dc.vertex_buffers[0], BufferSource::slice(vertices));
                 ctx.buffer_update(dc.index_buffer, BufferSource::slice(indices));
-                // dc.images = vec![self.font_texture]; // TODO
+                dc.images = vec![self.font_texture];
 
                 let mut slice_start = 0;
                 for cmd in draw_list.commands() {
