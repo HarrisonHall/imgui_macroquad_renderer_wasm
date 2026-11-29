@@ -1,9 +1,11 @@
-use imgui::{BackendFlags, DrawCmd, DrawCmdParams, DrawVert, MouseCursor};
+use dear_imgui_rs as imgui;
+use dear_imgui_rs::{BackendFlags, DrawCmd, DrawCmdParams, DrawVert, MouseCursor};
 
 use macroquad::input::MouseButton;
 use macroquad::miniquad::{
-    Bindings, BlendFactor, BlendState, BlendValue, BufferLayout, BufferSource, BufferType, BufferUsage, CursorIcon, Equation, EventHandler, KeyMods,
-    Pipeline, PipelineParams, ShaderSource, TextureId, UniformsSource, VertexAttribute, VertexFormat,
+    Bindings, BlendFactor, BlendState, BlendValue, BufferLayout, BufferSource, BufferType,
+    BufferUsage, CursorIcon, Equation, EventHandler, KeyMods, Pipeline, PipelineParams,
+    ShaderSource, TextureId, UniformsSource, VertexAttribute, VertexFormat,
 };
 use macroquad::{miniquad, window};
 
@@ -18,7 +20,7 @@ pub struct ImguiMacroquadRenderer {
     input_subscriber_id: usize,
 
     pipeline: Pipeline,
-    font_texture: TextureId,
+    // font_texture: TextureId,
     draw_calls: Vec<Bindings>,
 }
 
@@ -38,7 +40,10 @@ impl ImguiMacroquadRenderer {
     pub fn new() -> ImguiMacroquadRenderer {
         let mut imgui = imgui::Context::create();
         // Macroquad has support for setting different cursors, so enable it
-        imgui.io_mut().backend_flags.insert(BackendFlags::HAS_MOUSE_CURSORS);
+        imgui
+            .io_mut()
+            .backend_flags()
+            .insert(BackendFlags::HAS_MOUSE_CURSORS);
         imgui.set_clipboard_backend(MacroquadClipboardBackend);
 
         // Register a macroquad input subscriber, this allows us to duplicate the input events and send them to imgui
@@ -72,26 +77,30 @@ impl ImguiMacroquadRenderer {
             pipeline_params,
         );
 
-        // Setup default font
-        let font_texture = {
-            imgui.fonts().add_font(&[imgui::FontSource::DefaultFontData {
-                config: Some(imgui::FontConfig {
-                    rasterizer_multiply: 1.75,
-                    ..imgui::FontConfig::default()
-                }),
-            }]);
+        // // Setup default font
+        // let font_texture = {
+        //     // imgui.font_atlas().add_font(&[imgui::FontSource {
+        //     //     config: Some(imgui::FontConfig {
+        //     //         rasterizer_multiply: 1.75,
+        //     //         ..imgui::FontConfig::default()
+        //     //     }),
+        //     //     size_pixels: None,
+        //     // }]);
+        //     imgui
+        //         .font_atlas()
+        //         .add_font(&[imgui::FontSource::default_font()]);
 
-            let fonts = imgui.fonts();
-            let texture = fonts.build_rgba32_texture();
+        //     let fonts = imgui.font_atlas();
+        //     // let texture = fonts.build_rgba32_texture();
 
-            ctx.new_texture_from_rgba8(texture.width as u16, texture.height as u16, texture.data)
-        };
+        //     ctx.new_texture_from_rgba8(texture.width as u16, texture.height as u16, texture.data)
+        // };
 
         let (w, h) = miniquad::window::screen_size();
         let io = imgui.io_mut();
 
-        io.font_global_scale = 1.0;
-        io.display_size = [w, h];
+        // io.font_global_scale = 1.0; // TODO
+        io.set_display_size([w, h]);
 
         ImguiMacroquadRenderer {
             imgui,
@@ -101,7 +110,7 @@ impl ImguiMacroquadRenderer {
             input_subscriber_id,
 
             pipeline,
-            font_texture,
+            // font_texture,
             draw_calls: Vec::with_capacity(200),
         }
     }
@@ -129,10 +138,10 @@ impl ImguiMacroquadRenderer {
         let draw_data = {
             let io = self.imgui.io_mut();
             let now = std::time::Instant::now();
-            io.update_delta_time(now.duration_since(self.last_frame));
+            io.set_delta_time(now.duration_since(self.last_frame).as_secs_f32());
             self.last_frame = now;
 
-            let mut ui = self.imgui.new_frame();
+            let mut ui = self.imgui.frame();
             f(&mut ui);
 
             if let Some(mouse_cursor) = ui.mouse_cursor() {
@@ -140,25 +149,39 @@ impl ImguiMacroquadRenderer {
                 match mouse_cursor {
                     MouseCursor::Arrow => miniquad::window::set_mouse_cursor(CursorIcon::Default),
                     MouseCursor::TextInput => miniquad::window::set_mouse_cursor(CursorIcon::Text),
-                    MouseCursor::ResizeAll => miniquad::window::set_mouse_cursor(CursorIcon::NESWResize),
-                    MouseCursor::ResizeNS => miniquad::window::set_mouse_cursor(CursorIcon::NSResize),
-                    MouseCursor::ResizeEW => miniquad::window::set_mouse_cursor(CursorIcon::EWResize),
-                    MouseCursor::ResizeNESW => miniquad::window::set_mouse_cursor(CursorIcon::NESWResize),
-                    MouseCursor::ResizeNWSE => miniquad::window::set_mouse_cursor(CursorIcon::NWSEResize),
+                    MouseCursor::ResizeAll => {
+                        miniquad::window::set_mouse_cursor(CursorIcon::NESWResize)
+                    }
+                    MouseCursor::ResizeNS => {
+                        miniquad::window::set_mouse_cursor(CursorIcon::NSResize)
+                    }
+                    MouseCursor::ResizeEW => {
+                        miniquad::window::set_mouse_cursor(CursorIcon::EWResize)
+                    }
+                    MouseCursor::ResizeNESW => {
+                        miniquad::window::set_mouse_cursor(CursorIcon::NESWResize)
+                    }
+                    MouseCursor::ResizeNWSE => {
+                        miniquad::window::set_mouse_cursor(CursorIcon::NWSEResize)
+                    }
                     MouseCursor::Hand => miniquad::window::set_mouse_cursor(CursorIcon::Move),
-                    MouseCursor::NotAllowed => miniquad::window::set_mouse_cursor(CursorIcon::NotAllowed),
+                    MouseCursor::NotAllowed => {
+                        miniquad::window::set_mouse_cursor(CursorIcon::NotAllowed)
+                    }
+                    _ => {} // TODO
                 }
             } else {
                 miniquad::window::show_mouse(false);
             }
 
-            self.imgui.render()
+            self.imgui.render_legacy()
+            // self.imgui.render() // TODO
         };
 
         let projection = glam::Mat4::orthographic_rh_gl(0., width, height, 0., -1., 1.);
 
-        let clip_off = draw_data.display_pos;
-        let clip_scale = draw_data.framebuffer_scale;
+        let clip_off = draw_data.display_pos();
+        let clip_scale = draw_data.framebuffer_scale();
 
         // TODO: Upstream fix, imgui-rs doesn't check for 0 size before casting to slice, causing SEGFAULT, so just check here
         // TODO: Remove this if statement
@@ -210,7 +233,7 @@ impl ImguiMacroquadRenderer {
                 }
                 ctx.buffer_update(dc.vertex_buffers[0], BufferSource::slice(vertices));
                 ctx.buffer_update(dc.index_buffer, BufferSource::slice(indices));
-                dc.images = vec![self.font_texture];
+                // dc.images = vec![self.font_texture]; // TODO
 
                 let mut slice_start = 0;
                 for cmd in draw_list.commands() {
@@ -237,7 +260,9 @@ impl ImguiMacroquadRenderer {
 
                             ctx.apply_bindings(&dc);
                             // ctx.apply_uniforms(&shader::Uniforms { projection });
-                            ctx.apply_uniforms(UniformsSource::table(&shader::Uniforms { projection }));
+                            ctx.apply_uniforms(UniformsSource::table(&shader::Uniforms {
+                                projection,
+                            }));
                             ctx.draw(slice_start, count as i32, 1);
                             slice_start += count as i32;
                         }
@@ -260,7 +285,7 @@ impl EventHandler for ImguiMacroquadRenderer {
 
     fn resize_event(&mut self, width: f32, height: f32) {
         let io = self.imgui.io_mut();
-        io.display_size = [width, height];
+        io.set_display_size([width, height]);
     }
 
     fn mouse_motion_event(&mut self, x: f32, y: f32) {
@@ -277,13 +302,13 @@ impl EventHandler for ImguiMacroquadRenderer {
         let io = self.imgui.io_mut();
         match button {
             MouseButton::Left => {
-                io.mouse_down[0] = true;
+                io.set_mouse_down(dear_imgui_rs::MouseButton::Left, true);
             }
             MouseButton::Middle => {
-                io.mouse_down[2] = true;
+                io.set_mouse_down(dear_imgui_rs::MouseButton::Middle, true);
             }
             MouseButton::Right => {
-                io.mouse_down[1] = true;
+                io.set_mouse_down(dear_imgui_rs::MouseButton::Right, true);
             }
             MouseButton::Unknown => {
                 // TODO: Add upstream patch for higher mouse buttons
@@ -295,17 +320,15 @@ impl EventHandler for ImguiMacroquadRenderer {
         let io = self.imgui.io_mut();
         match button {
             MouseButton::Left => {
-                io.mouse_down[0] = false;
+                io.set_mouse_down(dear_imgui_rs::MouseButton::Left, false);
             }
             MouseButton::Middle => {
-                io.mouse_down[2] = false;
+                io.set_mouse_down(dear_imgui_rs::MouseButton::Middle, false);
             }
             MouseButton::Right => {
-                io.mouse_down[1] = false;
+                io.set_mouse_down(dear_imgui_rs::MouseButton::Right, false);
             }
-            MouseButton::Unknown => {
-
-            }
+            MouseButton::Unknown => {}
         }
     }
 
@@ -340,18 +363,35 @@ impl EventHandler for ImguiMacroquadRenderer {
 
         let imgui_keycode = map_miniquad_keycode_to_imgui_keycode(keycode);
         if let Ok(imgui_keycode) = imgui_keycode {
-            let mut remove_mod_if_other_not_pressed = |left: imgui::Key, right: imgui::Key, mod_key: imgui::Key| {
-                if (
-                    imgui_keycode == left && !io.keys_down[right as usize]) // Releasing left but make sure right isn't still pressed
-                    || (imgui_keycode == right && !io.keys_down[left as usize] // Releasing right but make sure left isn't still pressed
-                ) {
-                    io.add_key_event(mod_key, false);
-                }
-            };
-            remove_mod_if_other_not_pressed(imgui::Key::LeftShift, imgui::Key::RightShift, imgui::Key::ModShift);
-            remove_mod_if_other_not_pressed(imgui::Key::LeftCtrl, imgui::Key::RightCtrl, imgui::Key::ModCtrl);
-            remove_mod_if_other_not_pressed(imgui::Key::LeftAlt, imgui::Key::RightAlt, imgui::Key::ModAlt);
-            remove_mod_if_other_not_pressed(imgui::Key::LeftSuper, imgui::Key::RightSuper, imgui::Key::ModSuper);
+            let mut remove_mod_if_other_not_pressed =
+                |left: imgui::Key, right: imgui::Key, mod_key: imgui::Key| {
+                    if imgui_keycode == left && !io.mouse_down(dear_imgui_rs::MouseButton::Left) // Releasing left but make sure right isn't still pressed
+                    || (imgui_keycode == right && !io.mouse_down(dear_imgui_rs::MouseButton::Right))
+                    // Releasing right but make sure left isn't still pressed
+                    {
+                        io.add_key_event(mod_key, false);
+                    }
+                };
+            remove_mod_if_other_not_pressed(
+                imgui::Key::LeftShift,
+                imgui::Key::RightShift,
+                imgui::Key::ModShift,
+            );
+            remove_mod_if_other_not_pressed(
+                imgui::Key::LeftCtrl,
+                imgui::Key::RightCtrl,
+                imgui::Key::ModCtrl,
+            );
+            remove_mod_if_other_not_pressed(
+                imgui::Key::LeftAlt,
+                imgui::Key::RightAlt,
+                imgui::Key::ModAlt,
+            );
+            remove_mod_if_other_not_pressed(
+                imgui::Key::LeftSuper,
+                imgui::Key::RightSuper,
+                imgui::Key::ModSuper,
+            );
 
             io.add_key_event(imgui_keycode, false);
         }
@@ -362,9 +402,11 @@ pub enum KeyMapError {
     NoMapping { miniquad_keycode: miniquad::KeyCode },
 }
 
-pub const fn map_miniquad_keycode_to_imgui_keycode(miniquad_keycode: miniquad::KeyCode) -> Result<imgui::Key, KeyMapError> {
-    use miniquad::KeyCode;
+pub const fn map_miniquad_keycode_to_imgui_keycode(
+    miniquad_keycode: miniquad::KeyCode,
+) -> Result<imgui::Key, KeyMapError> {
     use imgui::Key;
+    use miniquad::KeyCode;
     match miniquad_keycode {
         KeyCode::Space => Ok(Key::Space),
         KeyCode::Apostrophe => Ok(Key::Apostrophe),
@@ -372,16 +414,16 @@ pub const fn map_miniquad_keycode_to_imgui_keycode(miniquad_keycode: miniquad::K
         KeyCode::Minus => Ok(Key::Minus),
         KeyCode::Period => Ok(Key::Period),
         KeyCode::Slash => Ok(Key::Slash),
-        KeyCode::Key0 => Ok(Key::Alpha0),
-        KeyCode::Key1 => Ok(Key::Alpha1),
-        KeyCode::Key2 => Ok(Key::Alpha2),
-        KeyCode::Key3 => Ok(Key::Alpha3),
-        KeyCode::Key4 => Ok(Key::Alpha4),
-        KeyCode::Key5 => Ok(Key::Alpha5),
-        KeyCode::Key6 => Ok(Key::Alpha6),
-        KeyCode::Key7 => Ok(Key::Alpha7),
-        KeyCode::Key8 => Ok(Key::Alpha8),
-        KeyCode::Key9 => Ok(Key::Alpha9),
+        // KeyCode::Key0 => Ok(Key::Alpha0),
+        // KeyCode::Key1 => Ok(Key::Alpha1),
+        // KeyCode::Key2 => Ok(Key::Alpha2),
+        // KeyCode::Key3 => Ok(Key::Alpha3),
+        // KeyCode::Key4 => Ok(Key::Alpha4),
+        // KeyCode::Key5 => Ok(Key::Alpha5),
+        // KeyCode::Key6 => Ok(Key::Alpha6),
+        // KeyCode::Key7 => Ok(Key::Alpha7),
+        // KeyCode::Key8 => Ok(Key::Alpha8),
+        // KeyCode::Key9 => Ok(Key::Alpha9),
         KeyCode::Semicolon => Ok(Key::Semicolon),
         KeyCode::Equal => Ok(Key::Equal),
         KeyCode::A => Ok(Key::A),
@@ -447,6 +489,7 @@ pub const fn map_miniquad_keycode_to_imgui_keycode(miniquad_keycode: miniquad::K
         KeyCode::F10 => Ok(Key::F10),
         KeyCode::F11 => Ok(Key::F11),
         KeyCode::F12 => Ok(Key::F12),
+        // TODO
         // KeyCode::F13 => Ok(Key::F13),
         // KeyCode::F14 => Ok(Key::F14),
         // KeyCode::F15 => Ok(Key::F15),
