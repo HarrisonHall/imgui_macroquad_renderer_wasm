@@ -7,6 +7,7 @@ use macroquad::miniquad::{
     BufferUsage, CursorIcon, Equation, EventHandler, KeyMods, Pipeline, PipelineParams,
     ShaderSource, TextureId, UniformsSource, VertexAttribute, VertexFormat,
 };
+use macroquad::prelude::glam;
 use macroquad::{miniquad, window};
 
 const STARTING_VERTEX_BUFFER_SIZE: usize = 1024;
@@ -577,6 +578,6 @@ mod shader {
     #[repr(C)]
     #[derive(Debug)]
     pub struct Uniforms {
-        pub projection: glam::Mat4,
+        pub projection: macroquad::prelude::glam::Mat4,
     }
 }
